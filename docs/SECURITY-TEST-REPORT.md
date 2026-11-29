@@ -88,9 +88,29 @@ Deployed 2026-11-29 with `firebase deploy --only hosting` to https://student-tas
 | Full live security suite with Origin = live site (`LIVE_ORIGIN=… npm run test:live`) | **PASS** 39/39 |
 | Test data cleaned up (0 tasks left for both test accounts) | **PASS** |
 
+## B3. Final audit fixes (2026-11-29)
+
+Changes: stricter abuse limits (`RATE_LIMIT_PER_MINUTE=10`, `MAX_TASKS_PER_USER=50`, Supabase secrets;
+function code unchanged) and a CSS fix so long names/emails wrap on mobile. Hosting redeployed.
+
+| Check | Result |
+|---|---|
+| 27 additional non-mutating attack probes (collection-group / `!=` / `IN` / COUNT queries, other user's `userStats`, raw commit, user lookup/listing with API key, duplicate keys, deep nesting, prototype keys, `null` and look-alike origins, path traversal, old Supabase endpoints, reflected XSS) | **PASS** 27/27 blocked |
+| Live site is byte-identical to a build of GitHub `main` | **PASS** |
+| No horizontal overflow on Dashboard / Tasks / Profile at 360, 390, 1024 and 1440 px (live) | **PASS** |
+| All four functions on production with new limits (create → toggle → edit → delete, verified in Firestore) | **PASS** |
+| Full live security suite with Origin = live site, rate limit 10/min | **PASS** 39/39 |
+| Test data cleaned up (0 tasks for both test accounts) | **PASS** |
+
 ## C. Known limitations
 * No App Check yet: a signed-in user can script requests with their own token. They can still only
   affect their own tasks, within the rate limit and task cap.
 * Under extreme parallel bursts on one account some requests return `409 aborted` (nothing written).
+* Free-tier quotas (Firestore Spark: 50k reads / 20k writes per day): a signed-in user who scripts
+  reads of their OWN tasks, or many accounts writing at the rate limit, could exhaust the daily quota
+  (availability only, no data exposure). Reduced by the 10/min rate limit and 50-task cap; it cannot be
+  fully prevented on a free plan. Not tested live (it would take the app offline).
+* A disabled/deleted user can still read their OWN tasks until their ID token expires (max 1 h);
+  all writes are rejected immediately.
 * The service-account key is long-lived; it is least-privilege and stored only in Supabase secrets.
   Rotate it (create a new key, re-run `functions:secrets`, delete the old key) if exposure is suspected.

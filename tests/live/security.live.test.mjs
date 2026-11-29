@@ -45,12 +45,20 @@ const signIn = async ({ email, password }) => {
   return { uid: j.localId, token: j.idToken };
 };
 
-async function fn(name, body, { token, origin = ORIGIN, raw, type = "application/json", headers = {} } = {}) {
+// Production rate limit (RATE_LIMIT_PER_MINUTE). Tests that are not about
+// rate limiting wait for the 60-second window to reset instead of failing.
+const RATE_LIMIT = Number(process.env.LIVE_RATE_LIMIT || 10);
+
+async function fn(name, body, { token, origin = ORIGIN, raw, type = "application/json", headers = {}, noRetry = false } = {}) {
   const h = { ...headers };
   if (token !== undefined) h.Authorization = `Bearer ${token}`;
   if (origin) h.Origin = origin;
   if (type) h["Content-Type"] = type;
-  const r = await fetch(`${FN}/${name}`, { method: "POST", headers: h, body: raw ?? JSON.stringify(body) });
+  let r = await fetch(`${FN}/${name}`, { method: "POST", headers: h, body: raw ?? JSON.stringify(body) });
+  if (r.status === 429 && !noRetry) {
+    await new Promise((res) => setTimeout(res, 61_000));
+    r = await fetch(`${FN}/${name}`, { method: "POST", headers: h, body: raw ?? JSON.stringify(body) });
+  }
   const text = await r.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* keep text */ }
@@ -325,11 +333,11 @@ describe("6. Abuse prevention", () => {
   test("6.1 rapid requests are rate limited (429) - B, 40 sequential attempts", async () => {
     for (const id of created.B.splice(0)) await fn("delete-task", { taskId: id }, { token: B.token });
     const statuses = [];
-    for (let i = 0; i < 40; i++) statuses.push((await fn("delete-task", { taskId: hex() }, { token: B.token })).status);
+    for (let i = 0; i < 40; i++) statuses.push((await fn("delete-task", { taskId: hex() }, { token: B.token, noRetry: true })).status);
     const limited = statuses.filter((s) => s === 429).length;
     const passed = statuses.filter((s) => s === 404).length;
     assert.ok(limited > 0, `no 429 seen: ${statuses.join(",")}`);
-    assert.ok(passed <= 30, `more than 30 requests passed in a minute: ${passed}`);
+    assert.ok(passed <= RATE_LIMIT, `more than ${RATE_LIMIT} requests passed in a minute: ${passed}`);
     assert.ok(statuses.every((s) => s === 404 || s === 429), statuses.join(","));
   });
 });

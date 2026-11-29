@@ -153,6 +153,8 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .avatar-lg { width: 64px; height: 64px; font-size: 1.6rem; }
 .content { padding: 8px 28px 40px; display: grid; gap: 22px; align-content: start; max-width: 1100px; width: 100%; }
 .page-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.page-head > div { min-width: 0; }
+.page-head h1 { overflow-wrap: anywhere; } /* long names / emails wrap instead of overflowing */
 .page-head p { margin: 4px 0 0; }
 
 /* ---------- Stats ---------- */
@@ -213,6 +215,8 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* ---------- Profile ---------- */
 .profile-head { display: flex; align-items: center; gap: 16px; }
+.profile-head > div { min-width: 0; }
+.profile-head h2, .profile-head p { overflow-wrap: anywhere; }
 .details { display: grid; gap: 10px; margin: 0; }
 .details div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #efecfb; }
 .details dt { font-weight: 600; color: var(--card-muted); }

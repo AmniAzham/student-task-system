@@ -69,7 +69,7 @@ Runtime (Deno). The functions instead implement the same checks with standard, d
 | Bypass the functions and write Firestore directly | Rules: `allow create, update, delete: if false` on tasks; everything else denied |
 | Client-supplied `uid` / `completed` / `createdAt` (mass assignment) | Exact-key body schema; extra keys → `400`. Owner always from token |
 | Bad input | Title 1–100 chars, NFC-normalised, control/bidi chars blocked; task id = 32 hex (no path tricks); JSON only; 4 KB body limit |
-| Flooding / scripted abuse | 30 writes/min per user + max 100 tasks per user, enforced atomically in the transaction |
+| Flooding / scripted abuse | 10 writes/min per user + max 50 tasks per user (configurable secrets), enforced atomically in the transaction |
 | Duplicate submits | Task id = SHA-256(uid, requestId) → retries never duplicate |
 | Other websites calling the API | CORS allow-list (`ALLOWED_ORIGINS`) → `403` |
 | Information leakage | Only our own messages are returned; internals are logged server-side only |
@@ -98,9 +98,14 @@ tests/edge-functions.test.mjs      unit tests (no network)
 tests/firestore-emulator.test.mjs  Firestore REST + rules tests on the emulator
 tests/live/                        live attack tests against the deployed system
 scripts/                   set-function-secrets, check-secrets, live-disabled-check
-legacy-firebase/           original Cloud Functions version (reference)
-legacy-supabase/           previous all-Supabase version (rollback only)
+legacy-firebase/           ARCHIVED: original Firebase Cloud Functions version (not deployed)
+legacy-supabase/           ARCHIVED: earlier all-Supabase version (not deployed)
 ```
+
+> **About the `legacy-*` folders:** they are archived earlier implementations kept only for reference
+> (the original Firebase Cloud Functions version, and an intermediate all-Supabase version). They are
+> **not** built, deployed or used by the live application. The deployed app consists only of `src/`
+> (Firebase Hosting), `supabase/functions/` (Edge Functions), `firestore.rules` and `firebase.json`.
 
 ---
 
@@ -132,14 +137,17 @@ Google Cloud Console (same project) → **IAM & Admin → Service Accounts → C
 Do **not** use the default `firebase-adminsdk-…` account (it has full admin rights); the upload script refuses it.
 
 ### 3.4 Supabase Edge Functions
-```bash
-npm run supabase:login
-npm run supabase:link -- --project-ref <supabase-ref>
-npm run functions:secrets -- "C:\path\outside\project\task-edge-functions.json" --origins "http://localhost:5173"
-npm run functions:deploy
+Run these directly (in PowerShell, `npm run x -- --flag` can drop the flags):
+```powershell
+npx -y supabase@latest login
+npx -y supabase@latest link --project-ref <supabase-ref>
+node scripts/set-function-secrets.mjs --key "C:\path\outside\project\task-edge-functions.json" --origins "http://localhost:5173,https://<project-id>.web.app,https://<project-id>.firebaseapp.com" --yes
+npx -y supabase@latest secrets set RATE_LIMIT_PER_MINUTE=10 MAX_TASKS_PER_USER=50 --yes
+npx -y supabase@latest functions deploy --use-api --yes
 ```
 The secrets script uploads `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT` (and `ALLOWED_ORIGINS`) without
-printing them. Optional secrets: `RATE_LIMIT_PER_MINUTE` (30), `MAX_TASKS_PER_USER` (100).
+printing them; its temporary file is deleted even if the upload fails. Abuse limits: `RATE_LIMIT_PER_MINUTE`
+(production: 10, default 30) and `MAX_TASKS_PER_USER` (production: 50, default 100).
 
 ## 4. Run and test locally
 ```bash
