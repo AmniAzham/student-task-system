@@ -1,7 +1,7 @@
 # Student Task Web App
 
 **SSE3308 – Web Application Development** · React + Vite · Firebase Authentication · Cloud Firestore ·
-Supabase Edge Functions · Vercel
+Supabase Edge Functions · Firebase Hosting
 
 A secure, serverless task manager. Students register, log in, and manage **only their own** tasks.
 The browser may only *read* its own tasks; every write goes through server-side functions.
@@ -25,7 +25,7 @@ The browser may only *read* its own tasks; every write goes through server-side 
 ## 1. How Authentication, Firestore and the functions work together
 
 ```
-          ┌────────────────── Browser (React, hosted on Vercel) ──────────────────┐
+          ┌────────────────── Browser (React, Firebase Hosting) ──────────────────┐
           │ Login / Register / Verify email      Dashboard / Tasks / Profile       │
           └─────┬──────────────────────────┬─────────────────────────────┬─────────┘
                 │ 1. sign in               │ 2. READ own tasks            │ 3. WRITE (create/toggle/edit/delete)
@@ -74,7 +74,7 @@ Runtime (Deno). The functions instead implement the same checks with standard, d
 | Other websites calling the API | CORS allow-list (`ALLOWED_ORIGINS`) → `403` |
 | Information leakage | Only our own messages are returned; internals are logged server-side only |
 | Leaked credentials | Service account only in Supabase secrets, least-privilege roles; build fails if a secret is in a `VITE_*` variable; `npm run check:secrets` |
-| XSS | React escapes all text; CSP + security headers in `vercel.json` |
+| XSS | React escapes all text; CSP + security headers in `firebase.json` (Hosting) |
 
 ## 2. Project structure
 
@@ -107,7 +107,7 @@ legacy-supabase/           previous all-Supabase version (rollback only)
 ## 3. Setup
 
 Requirements: Node.js 22.18+ (24 recommended), Java 21 + Firebase CLI (`npm i -g firebase-tools`) for
-emulator tests, a Firebase project (Spark/free), a Supabase project (free), a Vercel account (free).
+emulator tests, a Firebase project (Spark/free), a Supabase project (free). Only two platforms are used: Firebase and Supabase.
 
 ### 3.1 Frontend configuration
 ```bash
@@ -120,7 +120,7 @@ Fill in `.env.local`: the Firebase web config (Firebase Console → Project sett
 ### 3.2 Firebase Console
 1. **Authentication → Sign-in method**: enable **Email/Password**.
 2. **Authentication → Settings**: keep **Email enumeration protection** on; (recommended) **Password policy**:
-   min 8, require upper, lower, numeric; **Authorized domains**: add your Vercel domain after deploying.
+   min 8, require upper, lower, numeric; **Authorized domains**: `<project-id>.web.app` and `<project-id>.firebaseapp.com` are included automatically.
 3. **Firestore Database**: created in production mode. Deploy rules + index:
    `firebase login` then `npm run firestore:deploy-rules`.
 
@@ -157,13 +157,25 @@ node scripts/live-disabled-check.mjs prepare   # then disable the printed accoun
 node scripts/live-disabled-check.mjs check
 ```
 
-## 5. Deploy the frontend to Vercel
-1. Push the project to GitHub (`.env.local`, keys and test credentials are git-ignored).
-2. Vercel → **Add New → Project** → import the repo (framework **Vite**; settings come from `vercel.json`).
-3. **Environment Variables**: every `VITE_FIREBASE_*` variable and `VITE_FUNCTIONS_URL` from `.env.example`.
-4. Deploy, then:
-   * Firebase → Authentication → Settings → **Authorized domains** → add `<app>.vercel.app`;
-   * update CORS: `npx supabase secrets set ALLOWED_ORIGINS="http://localhost:5173,https://<app>.vercel.app"`.
+## 5. Deploy the frontend to Firebase Hosting
+Hosting is configured in `firebase.json`: public directory `dist`, `npm run build` runs automatically
+before deploy (predeploy), all routes rewrite to `/index.html` (React Router), `/assets/**` is cached
+long-term, `index.html` is never cached, and security headers (CSP, HSTS, X-Frame-Options, …) are set.
+The build uses the public values in `.env.local` (`VITE_FIREBASE_*`, `VITE_FUNCTIONS_URL`).
+
+1. Allow the Hosting origins to call the Edge Functions (CORS), once:
+   ```bash
+   npx supabase secrets set ALLOWED_ORIGINS="http://localhost:5173,https://<project-id>.web.app,https://<project-id>.firebaseapp.com" --yes
+   ```
+2. Deploy (hosting only; Firestore rules and the functions are not touched):
+   ```bash
+   firebase login            # once
+   npm run hosting:deploy    # = firebase deploy --only hosting --project student-task-system
+   ```
+3. Open `https://<project-id>.web.app`. Both Hosting domains are already Firebase Auth authorized domains.
+
+Note: `.firebaserc` keeps the emulator project `demo-student-task` as default (safe for tests);
+the deploy scripts always pass `--project student-task-system` (your real project alias).
 
 ## 6. Demonstration script
 1. Register (name, email, password) → "Verify your email" → click the link → "I've verified my email".
@@ -180,4 +192,4 @@ node scripts/live-disabled-check.mjs check
 | "Service unavailable" when adding a task | Functions not deployed, secrets missing (function logs show `config_error`) or origin not in `ALLOWED_ORIGINS` |
 | "Unable to load tasks" | Index not deployed (`npm run firestore:deploy-rules`) or email not verified |
 | Every write returns "Something went wrong" | Service account lacks a role; check Edge Function logs (`unhandled_error`) |
-| Login works on localhost but not on Vercel | Add the Vercel domain to Firebase Authorized domains |
+| Site loads but adding a task says "Service unavailable" | Hosting origin missing from `ALLOWED_ORIGINS` (section 5, step 1) |

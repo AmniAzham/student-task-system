@@ -14,10 +14,11 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "functions:secrets": "node scripts/set-function-secrets.mjs",
     "functions:deploy": "npx -y supabase@latest functions deploy --use-api",
-    "firestore:deploy-rules": "firebase deploy --only firestore:rules,firestore:indexes",
+    "firestore:deploy-rules": "firebase deploy --only firestore:rules,firestore:indexes --project student-task-system",
     "audit": "npm audit --omit=dev",
     "supabase:login": "npx -y supabase@latest login",
-    "supabase:link": "npx -y supabase@latest link"
+    "supabase:link": "npx -y supabase@latest link",
+    "hosting:deploy": "firebase deploy --only hosting --project student-task-system"
   },
   "dependencies": {
     "firebase": "^13.4.0",

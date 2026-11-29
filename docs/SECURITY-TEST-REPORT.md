@@ -1,6 +1,6 @@
 # Security Test Report
 
-Architecture: Firebase Authentication + Cloud Firestore + Supabase Edge Functions + Vercel.
+Architecture: Firebase Authentication + Cloud Firestore + Supabase Edge Functions; frontend on Firebase Hosting.
 Status legend: **PASS** = executed and passed · **NOT RUN** = not executed yet (reason given).
 Nothing in this report is assumed; every PASS is from an actual test run.
 
@@ -68,6 +68,25 @@ return 401 on every function. After the run, both accounts had 0 leftover test t
 | 6.1 | 40 rapid requests → 429 after the limit, never more than 30/min | **PASS** |
 | – | Task cap of 100 (live) | **NOT PLANNED** – covered by unit + emulator tests; a live test would need 100+ writes |
 | – | Expired (>1 h) real token | **NOT PLANNED** live – covered by unit tests with signed tokens |
+
+## B2. Firebase Hosting deployment (live site)
+
+Deployed 2026-11-29 with `firebase deploy --only hosting` to https://student-tasks-system-964d3.web.app
+(Firestore rules and Edge Functions not redeployed; function code fingerprints unchanged).
+`ALLOWED_ORIGINS` = localhost:5173 + both Hosting domains.
+
+| Check | Result |
+|---|---|
+| CORS preflight: `web.app`, `firebaseapp.com`, localhost allowed on all 4 functions; foreign origin → 403 | **PASS** |
+| Routes `/`, `/tasks`, `/profile`, unknown → app (SPA rewrite), both domains | **PASS** |
+| JS assets `immutable` cached; `index.html` `no-cache` | **PASS** |
+| Security headers live: CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP | **PASS** |
+| No project files served (`.env`, `.firebaserc`, rules, credential paths → app page only) | **PASS** |
+| Browser on live site: login, create / toggle / edit / delete via UI, real-time updates in a 2nd session, profile, logout, mobile layout | **PASS** (17/17) |
+| Browser on live site: User B does not see User A's task (dashboard and Tasks page) | **PASS** |
+| No CSP violations or page errors on the live site | **PASS** |
+| Full live security suite with Origin = live site (`LIVE_ORIGIN=… npm run test:live`) | **PASS** 39/39 |
+| Test data cleaned up (0 tasks left for both test accounts) | **PASS** |
 
 ## C. Known limitations
 * No App Check yet: a signed-in user can script requests with their own token. They can still only

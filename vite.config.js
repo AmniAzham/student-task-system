@@ -23,7 +23,7 @@ function looksLikeSecret(value) {
 
 // Guard rails that stop a wrong or dangerous configuration from being built.
 export default defineConfig(({ mode }) => {
-  // On Vercel the variables come from process.env; locally from .env.local.
+  // Variables come from .env.local (or the shell environment).
   const env = { ...loadEnv(mode, process.cwd(), "VITE_") };
   for (const [k, v] of Object.entries(process.env)) if (k.startsWith("VITE_")) env[k] = v;
 
@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
       problems.push("VITE_FUNCTIONS_URL must be https://<supabase-ref>.supabase.co/functions/v1");
     if (problems.length) {
       throw new Error(
-        "Production build blocked. Set these in .env.local (local) or in Vercel -> Project -> Settings -> Environment Variables:\n - " +
+        "Production build blocked. Set these in .env.local:\n - " +
           problems.join("\n - "),
       );
     }

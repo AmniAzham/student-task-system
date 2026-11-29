@@ -9,18 +9,19 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-const env = import.meta.env;
-
+// Reference each variable explicitly: using the whole `import.meta.env` object
+// would make Vite embed EVERY VITE_* variable in the bundle, even unused ones.
 const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
+const functionsUrl = import.meta.env.VITE_FUNCTIONS_URL;
 
-if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !env.VITE_FUNCTIONS_URL) {
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId || !functionsUrl) {
   throw new Error(
     "Missing VITE_FIREBASE_* or VITE_FUNCTIONS_URL. Copy .env.example to .env.local and fill it in.",
   );
@@ -31,4 +32,4 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 /** Base URL of the Supabase Edge Functions, e.g. https://<ref>.supabase.co/functions/v1 */
-export const FUNCTIONS_URL = env.VITE_FUNCTIONS_URL.replace(/\/+$/, "");
+export const FUNCTIONS_URL = functionsUrl.replace(/\/+$/, "");

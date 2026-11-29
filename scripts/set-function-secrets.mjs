@@ -1,7 +1,7 @@
 // Uploads the Edge Function secrets to Supabase WITHOUT printing them.
 //
 // Run it with node directly (PowerShell + npm can swallow "--" and flags):
-//   node scripts/set-function-secrets.mjs --key <path-to-service-account.json> [--origins "http://localhost:5173,https://app.vercel.app"] [--yes]
+//   node scripts/set-function-secrets.mjs --key <path-to-service-account.json> [--origins "http://localhost:5173,https://<project-id>.web.app"] [--yes]
 //
 //   --yes   confirm without a prompt (required when there is no interactive terminal);
 //           forwarded to `supabase secrets set --yes`.
@@ -85,7 +85,7 @@ function main() {
     throw new UsageError("This is the default Firebase Admin SDK account (full admin rights). Use the least-privilege account.");
   }
   if (origins !== undefined && !/^https?:\/\/[^,\s]+(,https?:\/\/[^,\s]+)*$/.test(origins)) {
-    throw new UsageError("--origins must be a comma-separated list like http://localhost:5173,https://app.vercel.app");
+    throw new UsageError("--origins must be a comma-separated list like http://localhost:5173,https://<project-id>.web.app");
   }
 
   tempDir = mkdtempSync(join(tmpdir(), TMP_PREFIX));
