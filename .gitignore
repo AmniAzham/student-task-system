@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------- dependencies / build
+node_modules/
+dist/
+.vercel/
+
+# ---------------------------------------------------------------- environment files
+# Never commit real values. Only placeholder examples are tracked.
+.env
+.env.*
+.env *
+*.env
+!.env.example
+!.env.*.example
+!**/.env.example
+# Supabase Edge Function secrets / CLI state
+supabase/functions/.env
+supabase/.temp/
+supabase/.branches/
+# Legacy Firebase function settings: only non-secret demo/example files are tracked
+legacy-firebase/functions/.env.*
+!legacy-firebase/functions/.env.example
+!legacy-firebase/functions/.env.demo-student-task
+!legacy-firebase/functions/.env.demo-test
+
+# ---------------------------------------------------------------- credentials (NEVER commit)
+# Google / Firebase service-account keys (any name Google or people commonly use)
+*serviceAccount*.json
+*service-account*.json
+*service_account*.json
+*-adminsdk-*.json
+*-sa-key*.json
+*credentials*.json
+# Google's default key download name: <project-id>-<12 hex chars>.json
+*-????????????.json
+!package-lock.json
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+# Local test credentials and other *.local files
+*.local.json
+*.local
+# Backups that may contain secrets
+*.bak
+*.bak-*
+
+# ---------------------------------------------------------------- logs / test output
+*.log
+test-results/
+.firebase/
+emulator-data/
+
+# ---------------------------------------------------------------- OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+{
+  "name": "student-task-system",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "check:functions": "npx -y deno@2 check supabase/functions/create-task/index.ts supabase/functions/toggle-task/index.ts supabase/functions/edit-task/index.ts supabase/functions/delete-task/index.ts",
+    "supabase:login": "npx -y supabase@latest login",
+    "supabase:link": "npx -y supabase@latest link",
+    "functions:deploy": "npx -y supabase@latest functions deploy --use-api",
+    "audit": "npm audit --omit=dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright-core": "^1.65.1",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

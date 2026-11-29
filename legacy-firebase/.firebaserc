@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "demo-student-task",
+    "student-task-system": "student-tasks-system-964d3"
+  },
+  "targets": {},
+  "etags": {}
+}

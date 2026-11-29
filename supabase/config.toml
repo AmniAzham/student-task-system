@@ -1,0 +1,19 @@
+# Supabase CLI configuration (used by `supabase functions deploy`).
+project_id = "student-task-system"
+
+# verify_jwt = false: the API gateway's legacy JWT check does not work with the
+# new publishable/secret API keys. Authentication is NOT skipped: every function
+# verifies the caller's access token with Supabase Auth itself
+# (see functions/_shared/handler.ts and supabase-deps.ts) and rejects
+# anonymous or invalid callers with 401.
+[functions.create-task]
+verify_jwt = false
+
+[functions.toggle-task]
+verify_jwt = false
+
+[functions.edit-task]
+verify_jwt = false
+
+[functions.delete-task]
+verify_jwt = false

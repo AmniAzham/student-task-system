@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to tests/live/test-accounts.local.json (git-ignored) and fill in two VERIFIED test accounts you created in the app. Never put real passwords in THIS file.",
+  "userA": {
+    "email": "you+a@gmail.com",
+    "password": "..."
+  },
+  "userB": {
+    "email": "you+b@gmail.com",
+    "password": "..."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "student-task-system",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/edge-functions.test.mjs",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-test \"node --test --test-concurrency=1 tests/firestore-emulator.test.mjs\"",
+    "test:live": "node --test --test-concurrency=1 tests/live/security.live.test.mjs",
+    "check:functions": "npx -y deno@2 check --config supabase/functions/create-task/deno.json supabase/functions/create-task/index.ts && npx -y deno@2 check --config supabase/functions/toggle-task/deno.json supabase/functions/toggle-task/index.ts && npx -y deno@2 check --config supabase/functions/edit-task/deno.json supabase/functions/edit-task/index.ts && npx -y deno@2 check --config supabase/functions/delete-task/deno.json supabase/functions/delete-task/index.ts",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "functions:secrets": "node scripts/set-function-secrets.mjs",
+    "functions:deploy": "npx -y supabase@latest functions deploy --use-api",
+    "firestore:deploy-rules": "firebase deploy --only firestore:rules,firestore:indexes",
+    "audit": "npm audit --omit=dev",
+    "supabase:login": "npx -y supabase@latest login",
+    "supabase:link": "npx -y supabase@latest link"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.6"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jose": "^5.10.0",
+    "playwright-core": "^1.65.1",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  }
+}

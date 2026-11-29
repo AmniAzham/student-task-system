@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Firestore Security Rules: these protect DIRECT access from browsers/clients.
+// Cloud Functions use the Admin SDK, which bypasses these rules; the functions
+// therefore repeat the authentication and ownership checks in code.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Email verification is configurable via the document config/security
+    // { requireEmailVerification: true|false }. If the document is missing,
+    // verification is REQUIRED (secure default).
+    function verificationRequired() {
+      let cfg = /databases/$(database)/documents/config/security;
+      return !exists(cfg) || get(cfg).data.get('requireEmailVerification', true) != false;
+    }
+
+    function emailOk() {
+      return !verificationRequired() || request.auth.token.email_verified == true;
+    }
+
+    // ---------- tasks ----------
+    match /tasks/{taskId} {
+      // A signed-in user may read ONLY tasks whose uid equals their own uid.
+      // For queries, Firestore rejects the whole query unless it is filtered
+      // by where("uid", "==", <own uid>), so "list everything" is impossible.
+      allow get, list: if signedIn()
+                       && emailOk()
+                       && resource.data.uid == request.auth.uid;
+
+      // ALL writes from clients are blocked. Writes only happen through the
+      // callable Cloud Functions, which validate input and check ownership.
+      allow create, update, delete: if false;
+    }
+
+    // ---------- security configuration ----------
+    // Signed-in users may read the (non-sensitive) flag so the UI knows whether
+    // to show the "verify your email" screen. Nobody can change it from a client.
+    match /config/security {
+      allow get: if signedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------- everything else ----------
+    // userStats (rate-limit counters), other config docs and any collection
+    // not listed above: no client access at all. Firestore denies anything not
+    // explicitly allowed; this rule just makes that intent visible.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
